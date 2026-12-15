@@ -1,0 +1,7 @@
+# Perfil de producción: exige JWT_SECRET y DB_PASSWORD por variable de entorno.
+spring:
+  jpa:
+    show-sql: false
+logging:
+  level:
+    root: INFO

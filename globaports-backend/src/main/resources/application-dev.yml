@@ -1,0 +1,15 @@
+# Perfil de DESARROLLO (se activa solo si no defines otro perfil).
+# La clave JWT de aquí es solo para desarrollo local: en producción usa la variable JWT_SECRET.
+spring:
+  datasource:
+    password: ${DB_PASSWORD:tu_password_postgres}
+  jpa:
+    show-sql: false
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-globaports-secret-key-change-me-0123456789abcdef}
+
+logging:
+  level:
+    com.globaports: DEBUG

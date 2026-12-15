@@ -1,0 +1,139 @@
+### Requiere la extensión "REST Client" de VS Code (humao.rest-client)
+@host = http://localhost:8080
+
+### 1. Login (ventas). La clave de prueba es Globaports2026*
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "nramos", "password": "Globaports2026*" }
+
+###
+@token = {{login.response.body.token}}
+
+### 2. Mi sesión (menús dinámicos + permisos)
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### 3. Catálogo (VENTAS no ve costos de producción)
+GET {{host}}/api/catalogo
+Authorization: Bearer {{token}}
+
+### 4. Clientes (búsqueda)
+GET {{host}}/api/clientes?q=alarcon
+Authorization: Bearer {{token}}
+
+### 5. Crear COTIZACION (modelo Excel: medidas en CM, zona, comision, redondeo)
+# Items: PLA-E, PLA-S, MAC-S, MEA, MSA, CUB-6, VEN-E, ... (ver GET /api/catalogo)
+POST {{host}}/api/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tipoDocumento": "COTIZACION",
+  "clienteId": 1,
+  "zona": "RURAL",
+  "conFactura": false,
+  "comision": 1,
+  "redondeo": true,
+  "items": [
+    { "codigoItem": "MSA", "altoCm": 100, "anchoCm": 100, "cantidad": 1 },
+    { "codigoItem": "PLA-E", "altoCm": 200, "anchoCm": 100, "cantidad": 2,
+      "soloHoja": true, "incluyeBarnizado": true, "incluyeInstalacion": true },
+    { "codigoItem": "MAC-S", "altoCm": 200, "anchoCm": 90, "cantidad": 1,
+      "incluyeBarnizado": true, "incluyeInstalacion": true }
+  ]
+}
+
+### 5b. Planilla de confirmacion (medidas finales en CM). Cambie el id y los detalleId (ver GET del pedido)
+PUT {{host}}/api/pedidos/COT-2026-0001/planilla
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "confirmar": true,
+  "items": [ { "detalleId": 1, "altoCm": 100, "anchoCm": 100, "muroJambaCm": 12, "notasTecnicasTaller": "Muro 12 cm" } ] }
+
+### 6. Crear PEDIDO directo con adelanto inicial
+POST {{host}}/api/pedidos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "clienteId": 1,
+  "requiereEnvio": true,
+  "costoEnvio": 80.00,
+  "items": [ { "codigoItem": "PLA-E", "altoCm": 205, "anchoCm": 75, "cantidad": 2, "incluyeBarnizado": true } ],
+  "adelantoInicial": { "metodoPago": "EFECTIVO", "monto": 500.00 }
+}
+
+### 7. Listar mis pedidos (paginado, filtros opcionales)
+GET {{host}}/api/pedidos?page=0&size=10&estado=INGRESO
+Authorization: Bearer {{token}}
+
+### 8. Detalle (incluye "accionesDisponibles" para habilitar botones)
+GET {{host}}/api/pedidos/PED-2026-0001
+Authorization: Bearer {{token}}
+
+### 9. Registrar abono parcial
+POST {{host}}/api/pagos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "pedidoId": "PED-2026-0001", "metodoPago": "QR_SIMPLE", "monto": 300.00, "referenciaComprobante": "QR-123456" }
+
+### 10. Pagos y bitácora de un pedido
+GET {{host}}/api/pedidos/PED-2026-0001/pagos
+Authorization: Bearer {{token}}
+
+###
+GET {{host}}/api/pedidos/PED-2026-0001/bitacora
+Authorization: Bearer {{token}}
+
+### 11. Convertir cotización en pedido (cambie el ID por el de su cotización)
+POST {{host}}/api/pedidos/COT-2026-0001/convertir
+Authorization: Bearer {{token}}
+
+############################################################
+### JEFE DE PLANTA: pasa pedidos por el flujo de producción
+############################################################
+# @name loginPlanta
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "cmendoza", "password": "Globaports2026*" }
+
+###
+@tokenPlanta = {{loginPlanta.response.body.token}}
+
+### INGRESO -> EN_PRODUCCION
+PATCH {{host}}/api/pedidos/PED-2026-0002/estado
+Authorization: Bearer {{tokenPlanta}}
+Content-Type: application/json
+
+{ "nuevoEstado": "EN_PRODUCCION", "observaciones": "Enviado a carpintería" }
+
+### Esto debe fallar con 422 (no se puede saltar a ENTREGADO)
+PATCH {{host}}/api/pedidos/PED-2026-0002/estado
+Authorization: Bearer {{tokenPlanta}}
+Content-Type: application/json
+
+{ "nuevoEstado": "ENTREGADO" }
+
+############################################################
+### ADMIN: anular recibo de pago
+############################################################
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "gpizarro", "password": "Globaports2026*" }
+
+###
+@tokenAdmin = {{loginAdmin.response.body.token}}
+
+###
+POST {{host}}/api/pagos/1/anular
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "motivo": "Comprobante duplicado" }

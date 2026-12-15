@@ -1,0 +1,1 @@
+import{s as n,x as u,m as c,r as t}from"./index-pDcWjwsm.js";function i(o){const a=t(null),r=t(""),e=async()=>{try{a.value=(await u.get("/pedidos/"+o)).data}catch(s){r.value=c(s)}};return n(e),{p:a,error:r,cargar:e}}export{i as u};

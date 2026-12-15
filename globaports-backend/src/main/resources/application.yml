@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: globaports-backend
+  profiles:
+    default: dev            # en producción: SPRING_PROFILES_ACTIVE=prod
+  autoconfigure:
+    exclude:
+      # No usamos usuarios en memoria; evita el "generated security password" en el log
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/globaports_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false     # las consultas/mapeo a DTO ocurren dentro del servicio
+    hibernate:
+      ddl-auto: validate    # el esquema lo manda el SQL, Hibernate solo lo valida
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+        default-page-size: 20
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}          # mínimo 32 caracteres. OBLIGATORIO en prod
+    expiration-ms: 28800000         # 8 horas
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  negocio:
+    # % mínimo del total que debe estar pagado para pasar INGRESO -> EN_PRODUCCION (0 = sin exigir)
+    porcentaje-adelanto-produccion: 0
+    dias-validez-cotizacion: 15

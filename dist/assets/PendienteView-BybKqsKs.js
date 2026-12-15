@@ -1,0 +1,1 @@
+import{_ as s,c as n,a as e,o as c}from"./index-pDcWjwsm.js";const a={},o={class:"text-center text-muted mt-5"};function i(r,t){return c(),n("div",o,[...t[0]||(t[0]=[e("i",{class:"bi bi-tools fs-1"},null,-1),e("h5",{class:"mt-2"},"Módulo en construcción",-1),e("p",null,"Esta sección se implementará en una siguiente etapa.",-1)])])}const u=s(a,[["render",i]]);export{u as default};
